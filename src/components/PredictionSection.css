@@ -1,0 +1,290 @@
+.prediction-section {
+  padding: 100px 0;
+  position: relative;
+  z-index: 10;
+}
+
+.text-center { text-align: center; }
+.mb-12 { margin-bottom: 3rem; }
+.mb-8 { margin-bottom: 2rem; }
+.mb-6 { margin-bottom: 1.5rem; }
+.mb-2 { margin-bottom: 0.5rem; }
+.mt-8 { margin-top: 2rem; }
+.mt-6 { margin-top: 1.5rem; }
+.py-12 { padding-top: 3rem; padding-bottom: 3rem; }
+.py-8 { padding-top: 2rem; padding-bottom: 2rem; }
+.flex { display: flex; }
+.gap-4 { gap: 1rem; }
+.justify-center { justify-content: center; }
+.text-xl { font-size: 1.25rem; }
+.text-2xl { font-size: 1.5rem; }
+.text-6xl { font-size: 4rem; }
+.font-bold { font-weight: 700; }
+.font-display { font-family: var(--font-display); }
+.w-full { width: 100%; max-width: 300px; }
+.mx-auto { margin-left: auto; margin-right: auto; }
+.relative { position: relative; }
+.absolute { position: absolute; }
+.inset-0 { top: 0; right: 0; bottom: 0; left: 0; }
+.z-10 { z-index: 10; }
+.z-0 { z-index: 0; }
+
+.section-title {
+  font-size: clamp(2rem, 3vw, 2.5rem);
+  margin-bottom: 16px;
+}
+
+.section-subtitle {
+  color: var(--text-secondary);
+  font-size: 1.125rem;
+}
+
+.prediction-container {
+  max-width: 800px;
+  margin: 0 auto;
+  min-height: 450px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 40px;
+  transition: all var(--transition-normal);
+}
+
+/* Upload Area */
+.upload-area {
+  border: 2px dashed var(--border-color);
+  border-radius: 16px;
+  padding: 60px 20px;
+  text-align: center;
+  transition: all var(--transition-normal);
+  background: rgba(0, 0, 0, 0.2);
+}
+
+.upload-area.drag-active {
+  border-color: var(--primary);
+  background: rgba(0, 240, 255, 0.05);
+  box-shadow: inset 0 0 20px rgba(0, 240, 255, 0.1);
+}
+
+.upload-icons {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+}
+
+.icon-circle {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+}
+
+.primary-glow {
+  color: var(--primary);
+  box-shadow: 0 0 20px rgba(0, 240, 255, 0.15);
+}
+
+.secondary-glow {
+  color: var(--secondary);
+  box-shadow: 0 0 20px rgba(112, 0, 255, 0.15);
+}
+
+.hidden-input {
+  display: none;
+}
+
+.action-buttons {
+  display: flex;
+  gap: 16px;
+  justify-content: center;
+  align-items: center;
+}
+
+/* Camera View */
+.video-container {
+  width: 100%;
+  max-width: 500px;
+  margin: 0 auto;
+  border-radius: 12px;
+  overflow: hidden;
+  position: relative;
+  aspect-ratio: 4/3;
+  background: #000;
+}
+
+.border-glow-pulse {
+  box-shadow: 0 0 20px rgba(0, 240, 255, 0.2);
+  border: 1px solid var(--primary);
+  animation: pulseBorder 2s infinite alternate;
+}
+
+@keyframes pulseBorder {
+  from { box-shadow: 0 0 10px rgba(0, 240, 255, 0.2); }
+  to { box-shadow: 0 0 30px rgba(0, 240, 255, 0.4); }
+}
+
+.webcam-video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transform: scaleX(-1); /* Mirror effect */
+}
+
+.camera-overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.face-guide {
+  width: 200px;
+  height: 250px;
+  border: 2px dashed rgba(255, 255, 255, 0.5);
+  border-radius: 50%;
+  box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.4);
+}
+
+/* Preview View */
+.image-preview-container {
+  position: relative;
+  width: fit-content;
+  margin: 0 auto;
+  border-radius: 16px;
+  overflow: hidden;
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
+  border: 1px solid var(--border-color);
+}
+
+.preview-image {
+  max-width: 100%;
+  max-height: 400px;
+  display: block;
+  object-fit: contain;
+}
+
+.remove-image-btn {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.6);
+  color: white;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  transition: all 0.2s;
+}
+
+.remove-image-btn:hover {
+  background: rgba(255, 0, 0, 0.6);
+  transform: scale(1.1);
+}
+
+.predict-btn {
+  font-size: 1.125rem;
+  padding: 16px 32px;
+  box-shadow: 0 0 30px var(--primary-glow);
+}
+
+/* Analyzing View */
+.scanner-container {
+  border-radius: 12px;
+  overflow: hidden;
+  border: 1px solid var(--border-color);
+}
+
+.analyzing-image {
+  max-height: 300px;
+  display: block;
+  filter: grayscale(80%) contrast(120%);
+}
+
+.scanner-beam {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 4px;
+  background: var(--primary);
+  box-shadow: 0 0 20px 10px var(--primary-glow);
+  z-index: 2;
+  animation: scanImage 2.5s infinite ease-in-out alternate;
+}
+
+.scanning-grid-overlay {
+  position: absolute;
+  top: 0; left: 0; right: 0; bottom: 0;
+  background-image: 
+    linear-gradient(rgba(0, 240, 255, 0.2) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0, 240, 255, 0.2) 1px, transparent 1px);
+  background-size: 20px 20px;
+  z-index: 1;
+  opacity: 0.5;
+  animation: slideGrid 10s linear infinite;
+}
+
+@keyframes scanImage {
+  0% { top: 0; }
+  100% { top: calc(100% - 4px); }
+}
+
+@keyframes slideGrid {
+  from { background-position: 0 0; }
+  to { background-position: 20px 20px; }
+}
+
+.animate-pulse-fast {
+  animation: pulseFast 1s infinite alternate;
+}
+
+@keyframes pulseFast {
+  from { opacity: 0.5; }
+  to { opacity: 1; }
+}
+
+/* Result View */
+.drop-shadow-glow {
+  filter: drop-shadow(0 0 15px var(--primary-glow));
+}
+
+.age-number {
+  background: var(--gradient-primary);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  text-shadow: 0 0 30px rgba(0, 240, 255, 0.3);
+}
+
+@media (max-width: 640px) {
+  .prediction-container {
+    padding: 24px;
+  }
+  
+  .upload-area {
+    padding: 40px 16px;
+  }
+  
+  .action-buttons {
+    flex-direction: column;
+  }
+
+  .action-buttons label, .action-buttons button {
+    width: 100%;
+  }
+}
