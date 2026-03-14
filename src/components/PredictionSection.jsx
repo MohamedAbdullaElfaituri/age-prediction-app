@@ -3,12 +3,34 @@ import { Upload, Camera, X, RefreshCw, Activity, CheckCircle2 } from 'lucide-rea
 import Button from './Button'
 import './PredictionSection.css'
 
+const DEFAULT_API_PORT = '5000'
+
+const resolveApiBaseUrl = () => {
+  const configuredUrl = import.meta.env.VITE_API_BASE_URL?.trim()
+
+  if (configuredUrl) {
+    return configuredUrl.replace(/\/$/, '')
+  }
+
+  if (typeof window === 'undefined') {
+    return `http://127.0.0.1:${DEFAULT_API_PORT}`
+  }
+
+  return `${window.location.protocol}//${window.location.hostname}:${DEFAULT_API_PORT}`
+}
+
+const API_BASE_URL = resolveApiBaseUrl()
+const getApiUrl = (path) => `${API_BASE_URL}${path}`
+
 const PredictionSection = ({ externalMode = null }) => {
   const [mode, setMode] = useState(externalMode || 'idle')
   const [dragActive, setDragActive] = useState(false)
   const [imageSrc, setImageSrc] = useState(null)
   const [resultAge, setResultAge] = useState(null)
   const [stream, setStream] = useState(null)
+  const [backendStatus, setBackendStatus] = useState('checking')
+  const [backendMessage, setBackendMessage] = useState('Checking live backend model...')
+  const [predictionMeta, setPredictionMeta] = useState(null)
 
   const videoRef = useRef(null)
   const fileInputRef = useRef(null)
@@ -26,6 +48,37 @@ const PredictionSection = ({ externalMode = null }) => {
       }
     }
   }, [stream])
+
+  const checkBackendHealth = useCallback(async () => {
+    setBackendStatus('checking')
+    setBackendMessage('Checking live backend model...')
+
+    try {
+      const response = await fetch(getApiUrl('/health'))
+      const data = await response.json().catch(() => ({}))
+
+      if (!response.ok || !data.modelLoaded) {
+        throw new Error(data.error || 'Backend is running but the model is unavailable.')
+      }
+
+      const modeLabel = data.inferenceMode ? ` (${data.inferenceMode})` : ''
+      setBackendStatus('connected')
+      setBackendMessage(`Connected to live ${data.source || 'model'}${modeLabel}.`)
+      return { ok: true, data }
+    } catch (error) {
+      const message = error instanceof TypeError
+        ? `Could not reach backend at ${API_BASE_URL}. Start Flask on port 5000 or set VITE_API_BASE_URL.`
+        : (error.message || 'Could not reach backend.')
+
+      setBackendStatus('disconnected')
+      setBackendMessage(message)
+      return { ok: false, error: message }
+    }
+  }, [])
+
+  useEffect(() => {
+    void checkBackendHealth()
+  }, [checkBackendHealth])
 
   const startCamera = async () => {
     try {
@@ -61,6 +114,7 @@ const PredictionSection = ({ externalMode = null }) => {
     const dataUrl = canvas.toDataURL('image/jpeg')
     setImageSrc(dataUrl)
     setResultAge(null)
+    setPredictionMeta(null)
     stopCamera()
     setMode('upload')
   }
@@ -114,6 +168,7 @@ const PredictionSection = ({ externalMode = null }) => {
     reader.onload = (e) => {
       setImageSrc(e.target.result)
       setResultAge(null)
+      setPredictionMeta(null)
       setMode('upload')
     }
     reader.readAsDataURL(file)
@@ -125,11 +180,20 @@ const PredictionSection = ({ externalMode = null }) => {
       return
     }
 
+    const health = backendStatus === 'connected'
+      ? { ok: true }
+      : await checkBackendHealth()
+
+    if (!health.ok) {
+      alert(health.error || 'Backend connection failed.')
+      return
+    }
+
     try {
       setMode('analyzing')
       setResultAge(null)
 
-      const response = await fetch('http://127.0.0.1:5000/predict-age', {
+      const response = await fetch(getApiUrl('/predict-age'), {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -147,6 +211,13 @@ const PredictionSection = ({ externalMode = null }) => {
         throw new Error('No age returned from server')
       }
 
+      setBackendStatus('connected')
+      setBackendMessage(`Connected to live ${data.source || 'model'}${data.inferenceMode ? ` (${data.inferenceMode})` : ''}.`)
+      setPredictionMeta({
+        source: data.source || 'model',
+        inferenceMode: data.inferenceMode || null,
+        ageRange: data.ageRange || null,
+      })
       setResultAge(data.age)
       setMode('result')
     } catch (error) {
@@ -160,6 +231,7 @@ const PredictionSection = ({ externalMode = null }) => {
     stopCamera()
     setImageSrc(null)
     setResultAge(null)
+    setPredictionMeta(null)
     setMode('idle')
 
     if (fileInputRef.current) {
@@ -173,6 +245,19 @@ const PredictionSection = ({ externalMode = null }) => {
         <div className="section-header text-center mb-12">
           <h2 className="section-title">Age Prediction Engine</h2>
           <p className="section-subtitle">Experience the power of our neural network.</p>
+          <div className={`backend-status backend-status-${backendStatus}`}>
+            <span className="backend-status-dot"></span>
+            <span>{backendMessage}</span>
+            {backendStatus !== 'connected' && (
+              <button
+                type="button"
+                className="backend-status-link"
+                onClick={() => void checkBackendHealth()}
+              >
+                Retry
+              </button>
+            )}
+          </div>
         </div>
 
         <div className="prediction-container glass-panel">
@@ -196,6 +281,11 @@ const PredictionSection = ({ externalMode = null }) => {
 
               <h3 className="text-xl font-display mb-2">Drag & Drop face image here</h3>
               <p className="text-secondary mb-8">Supports JPG, PNG, WebP (Max 5MB)</p>
+              <p className="prediction-helper-text">
+                {backendStatus === 'connected'
+                  ? 'Predictions come from the live Flask backend model, not demo data.'
+                  : 'Analysis will unlock after the backend model becomes reachable.'}
+              </p>
 
               <div className="action-buttons">
                 <input
@@ -256,6 +346,7 @@ const PredictionSection = ({ externalMode = null }) => {
               <div className="image-preview-container">
                 <img src={imageSrc} alt="Face preview" className="preview-image" />
                 <button
+                  type="button"
                   className="remove-image-btn"
                   onClick={reset}
                   aria-label="Remove image"
@@ -271,9 +362,15 @@ const PredictionSection = ({ externalMode = null }) => {
                   onClick={predictAge}
                   icon={<Activity size={20} />}
                   className="predict-btn w-full"
+                  disabled={backendStatus !== 'connected'}
                 >
-                  Analyze Age
+                  {backendStatus === 'checking' ? 'Connecting to Model...' : 'Analyze Age'}
                 </Button>
+                <p className={`prediction-status-text prediction-status-${backendStatus}`}>
+                  {backendStatus === 'connected'
+                    ? 'Live backend confirmed. This result will come from the TorchScript model.'
+                    : backendMessage}
+                </p>
               </div>
             </div>
           )}
@@ -311,6 +408,17 @@ const PredictionSection = ({ externalMode = null }) => {
                 <div className="age-number text-6xl font-display font-bold text-gradient relative z-10">
                   {resultAge}
                 </div>
+
+                {predictionMeta && (
+                  <p className="result-meta relative z-10">
+                    Live {predictionMeta.source}
+                    {predictionMeta.inferenceMode ? ` ${predictionMeta.inferenceMode}` : ''}
+                    {predictionMeta.ageRange
+                      ? `, clamped to ${predictionMeta.ageRange.min}-${predictionMeta.ageRange.max}`
+                      : ''}
+                    .
+                  </p>
+                )}
 
                 <div className="absolute -bottom-10 -right-10 w-32 h-32 bg-primary blur-[60px] opacity-20 z-0"></div>
                 <div className="absolute -top-10 -left-10 w-32 h-32 bg-secondary blur-[60px] opacity-20 z-0"></div>
